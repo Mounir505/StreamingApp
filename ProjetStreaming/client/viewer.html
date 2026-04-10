@@ -1,0 +1,94 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <title>Ma Bibliothèque Multimédia</title>
+    <style>
+        body { font-family: 'Segoe UI', sans-serif; padding: 20px; background: #f4f7f6; }
+        .search-container { margin-bottom: 30px; text-align: center; }
+        #searchInput { padding: 12px; width: 300px; border-radius: 25px; border: 1px solid #ddd; outline: none; }
+        
+        h2 { border-bottom: 2px solid #007bff; padding-bottom: 10px; color: #333; margin-top: 40px; }
+        .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 20px; }
+        .card { background: white; padding: 15px; border-radius: 10px; box-shadow: 0 4px 6px rgba(0,0,0,0.1); }
+        
+        video, img { width: 100%; border-radius: 5px; }
+        audio { width: 100%; }
+        .hidden { display: none; }
+    </style>
+</head>
+<body>
+
+    <div class="search-container">
+        <input type="text" id="searchInput" placeholder="🔍 Rechercher un média..." oninput="chargerMedias()">
+    </div>
+
+    <section id="sec-video">
+        <h2>🎥 Vidéos</h2>
+        <div id="videoGrid" class="grid"></div>
+    </section>
+
+    <section id="sec-audio">
+        <h2>🎵 Audios</h2>
+        <div id="audioGrid" class="grid"></div>
+    </section>
+
+    <section id="sec-image">
+        <h2>🖼️ Images</h2>
+        <div id="imageGrid" class="grid"></div>
+    </section>
+
+    <script>
+        async function chargerMedias() {
+            const search = document.getElementById('searchInput').value;
+            const token = localStorage.getItem('token');
+            
+            try {
+                const response = await fetch(`http://localhost:5000/api/videos?search=${search}`, {
+                    headers: { 'Authorization': `Bearer ${token}` }
+                });
+                const medias = await response.json();
+
+                // On vide les grilles
+                const vGrid = document.getElementById('videoGrid');
+                const aGrid = document.getElementById('audioGrid');
+                const iGrid = document.getElementById('imageGrid');
+                vGrid.innerHTML = ''; aGrid.innerHTML = ''; iGrid.innerHTML = '';
+
+                medias.forEach(item => {
+                    const extension = item.file_path.split('.').pop().toLowerCase();
+                    const card = document.createElement('div');
+                    card.className = 'card';
+                    const url = `http://localhost:5000/api/stream/${item.id}`;
+
+                    let content = `<h3>${item.title}</h3>`;
+                    
+                    if (['mp4', 'webm'].includes(extension)) {
+                        content += `<video controls src="${url}"></video>`;
+                        card.innerHTML = content;
+                        vGrid.appendChild(card);
+                    } 
+                    else if (['mp3', 'aac', 'wav'].includes(extension)) {
+                        content += `<audio controls src="${url}"></audio>`;
+                        card.innerHTML = content;
+                        aGrid.appendChild(card);
+                    } 
+                    else if (['jpg', 'jpeg', 'png', 'gif', 'webp'].includes(extension)) {
+                        content += `<img src="${url}" alt="${item.title}">`;
+                        card.innerHTML = content;
+                        iGrid.appendChild(card);
+                    }
+                });
+
+                // Cacher les sections vides
+                document.getElementById('sec-video').className = vGrid.innerHTML ? '' : 'hidden';
+                document.getElementById('sec-audio').className = aGrid.innerHTML ? '' : 'hidden';
+                document.getElementById('sec-image').className = iGrid.innerHTML ? '' : 'hidden';
+
+            } catch (e) { console.error("Erreur de chargement", e); }
+        }
+
+        chargerMedias();
+    </script>
+</body>
+</html>

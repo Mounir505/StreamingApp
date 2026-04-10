@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <title>Espace Créateur - Upload</title>
+    <style>
+        body { font-family: 'Segoe UI', sans-serif; padding: 50px; background: #f4f4f9; display: flex; justify-content: center; }
+        .box { background: white; padding: 30px; border-radius: 12px; box-shadow: 0 10px 25px rgba(0,0,0,0.1); width: 100%; max-width: 400px; }
+        h2 { color: #333; margin-bottom: 20px; text-align: center; }
+        input { width: 100%; padding: 12px; margin-bottom: 15px; border: 1px solid #ddd; border-radius: 6px; box-sizing: border-box; }
+        button { width: 100%; padding: 12px; background: #007bff; color: white; border: none; border-radius: 6px; cursor: pointer; font-weight: bold; transition: 0.3s; }
+        button:disabled { background: #ccc !important; cursor: not-allowed; }
+        #status { margin-top: 20px; font-size: 0.9rem; line-height: 1.4; }
+        .success { color: #28a745; font-weight: bold; }
+        .error { color: #dc3545; font-weight: bold; }
+    </style>
+</head>
+<body>
+
+    <div class="box">
+        <h2>🚀 Espace Créateur</h2>
+        <input type="text" id="titleInput" placeholder="Titre de votre média" required>
+        <input type="file" id="fileInput" accept="video/*, audio/*, image/*" required>
+        <button id="uploadBtn" onclick="envoyerMedia()">Uploader le média</button>
+        <p id="status"></p>
+        <hr>
+        <button onclick="window.location.href='viewer.html'" style="background: #6c757d; margin-top: 10px;">Aller au Lecteur 📺</button>
+    </div>
+
+    <script>
+        async function envoyerMedia() {
+            const titleInput = document.getElementById('titleInput');
+            const fileInput = document.getElementById('fileInput');
+            const statusText = document.getElementById('status');
+            const btn = document.getElementById('uploadBtn');
+
+            // 1. Validation de base
+            if (!fileInput.files[0] || !titleInput.value.trim()) {
+                statusText.className = "error";
+                statusText.innerText = "❌ Veuillez donner un titre et choisir un fichier.";
+                return;
+            }
+
+            // 2. Préparation de l'interface
+            btn.disabled = true;
+            btn.innerText = "⏳ Upload en cours...";
+            statusText.className = "";
+            statusText.innerText = "🚀 Traitement du fichier...";
+
+            try {
+                // 3. Récupération du VRAI token (depuis ton login)
+                const token = localStorage.getItem('token');
+                
+                if (!token) {
+                    throw new Error("Vous n'êtes pas connecté. Veuillez repasser par la page de login.");
+                }
+
+                const formData = new FormData();
+                formData.append('media', fileInput.files[0]);
+                formData.append('title', titleInput.value);
+
+                // 4. Envoi au serveur
+                const response = await fetch('http://localhost:5000/api/upload', {
+                    method: 'POST',
+                    headers: { 'Authorization': 'Bearer ' + token },
+                    body: formData
+                });
+
+                const data = await response.json();
+
+                if (response.ok) {
+                    statusText.className = "success";
+                    statusText.innerHTML = "✅ Succès ! " + data.message + "<br><small>La vidéo est en cours de traitement FFmpeg.</small>";
+                    
+                    // Nettoyage des champs
+                    titleInput.value = "";
+                    fileInput.value = "";
+                } else {
+                    statusText.className = "error";
+                    statusText.innerText = "❌ Erreur : " + (data.erreur || "Problème serveur");
+                }
+
+            } catch (erreur) {
+                statusText.className = "error";
+                statusText.innerText = "❌ " + erreur.message;
+            } finally {
+                // 5. RÉACTIVATION FORCÉE DU BOUTON
+                btn.disabled = false;
+                btn.innerText = "Uploader le média";
+                console.log("Bouton réactivé.");
+            }
+        }
+    </script>
+</body>
+</html>

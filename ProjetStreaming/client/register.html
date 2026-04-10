@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Inscription - Streaming App</title>
+    <style>
+        body { font-family: sans-serif; display: flex; justify-content: center; align-items: center; height: 100vh; background-color: #f0f2f5; }
+        .register-box { background: white; padding: 2rem; border-radius: 8px; box-shadow: 0 4px 6px rgba(0,0,0,0.1); width: 300px; text-align: center; }
+        input, select { width: 100%; padding: 10px; margin: 10px 0; border: 1px solid #ddd; border-radius: 4px; box-sizing: border-box; }
+        button { width: 100%; padding: 10px; background-color: #28a745; color: white; border: none; border-radius: 4px; cursor: pointer; }
+        button:hover { background-color: #218838; }
+        #message { margin-top: 15px; font-size: 0.9rem; }
+        .error { color: red; }
+        .success { color: green; }
+        a { font-size: 0.8rem; color: #007bff; text-decoration: none; }
+    </style>
+</head>
+<body>
+
+    <div class="register-box">
+        <h2>Inscription</h2>
+        <input type="text" id="username" placeholder="Nom d'utilisateur">
+        <input type="password" id="password" placeholder="Mot de passe">
+        
+        <select id="role">
+            <option value="user">Lecteur (User)</option>
+            <option value="creator">Créateur (Creator)</option>
+        </select>
+        
+        <button onclick="sInscrire()">S'inscrire</button>
+        <p id="message"></p>
+        <p><a href="login.html">Déjà inscrit ? Se connecter</a></p>
+    </div>
+
+    <script>
+        async function sInscrire() {
+            const username = document.getElementById('username').value;
+            const password = document.getElementById('password').value;
+            const role = document.getElementById('role').value;
+            const messageEl = document.getElementById('message');
+
+            try {
+                const response = await fetch('http://localhost:5000/api/register', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ username, password, role })
+                });
+
+                const data = await response.json();
+
+                if (response.ok) {
+                    messageEl.textContent = "Inscription réussie ! Redirection vers la connexion...";
+                    messageEl.className = "success";
+                    
+                    // Redirection vers la page de connexion après 2 secondes
+                    setTimeout(() => {
+                        window.location.href = 'login.html';
+                    }, 2000);
+                } else {
+                    messageEl.textContent = data.erreur || "Erreur lors de l'inscription.";
+                    messageEl.className = "error";
+                }
+            } catch (error) {
+                messageEl.textContent = "Erreur réseau.";
+                messageEl.className = "error";
+            }
+        }
+    </script>
+</body>
+</html>
